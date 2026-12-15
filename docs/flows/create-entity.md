@@ -4,6 +4,55 @@ _Step 2 of 6 in the [reading order](../README.md#reading-order)._
 
 What an entity holds from `new` until its first save.
 
+## Example
+
+An entity from `new` to just before its first save. Nothing here touches a database.
+
+```csharp
+using MasonLab.SharedKernel.Entities.Extensions;
+using MasonLab.SharedKernel.Entities.Models;
+using MasonLab.SharedKernel.Events;
+
+// A request may carry an id chosen by the client (for idempotent retries), or none.
+var request = new PlaceOrder(CustomerId: Guid.NewGuid(), OrderId: null);
+
+var order = new Order(request.CustomerId).WithId(request.OrderId); // null: keeps the generated version 7 id
+Console.WriteLine(order.Id);                        // a version 7 GUID, sorts by creation time
+Console.WriteLine(order.Id.Version);                // 7
+Console.WriteLine(order.CreatedBy.Length);          // 0: filled by your save interceptor
+Console.WriteLine(order.CreatedAt == default);      // True: filled on save, in UTC
+Console.WriteLine(order.DomainEvents.Count);        // 0
+
+order.Place();
+Console.WriteLine(order.DomainEvents.Count);        // 1: OrderPlaced, waiting for dispatch
+
+var retried = new Order(request.CustomerId).WithId(Guid.Parse("0198f3a2-5c1e-7b4a-9d2f-3e6a8b1c4d5e"));
+Console.WriteLine(retried.Id);                      // the id the client sent
+
+public sealed record PlaceOrder(Guid CustomerId, Guid? OrderId);
+
+public sealed record OrderPlaced(Guid OrderId, Guid CustomerId) : IDomainEvent;
+
+// AggregateEntity: Guid Id, audit fields, soft delete and domain events.
+public sealed class Order(Guid customerId) : AggregateEntity
+{
+    public Guid CustomerId { get; private set; } = customerId;
+
+    public bool IsPlaced { get; private set; }
+
+    public void Place()
+    {
+        if (IsPlaced)
+        {
+            return;
+        }
+
+        IsPlaced = true;
+        RaiseDomainEvent(new OrderPlaced(Id, CustomerId));
+    }
+}
+```
+
 ## Flow
 
 ```mermaid
