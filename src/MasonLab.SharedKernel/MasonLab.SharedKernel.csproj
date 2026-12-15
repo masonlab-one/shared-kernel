@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <PackageId>MasonLab.SharedKernel</PackageId>
+    <Description>Base entity types and domain events for .NET domain models: id, audit and soft-delete interfaces with matching base classes, and aggregates that collect domain events for dispatch on save. No dependencies, no framework, trim- and AOT-safe.</Description>
+    <PackageTags>ddd;domain-driven-design;entities;aggregates;domain-events;clean-architecture;shared-kernel</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MasonLab.SharedKernel.Tests" />
+  </ItemGroup>
+</Project>
