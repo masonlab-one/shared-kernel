@@ -22,9 +22,7 @@ step to its flow page; every page ends with links to the previous and next page 
 | 5 | [Raise and dispatch domain events](flows/domain-events.md) | From `RaiseDomainEvent` to handlers, inline or after commit. |
 | 6 | [Release a version](flows/release.md) | How a tag on `main` becomes a package on nuget.org. |
 
-How the package works, from first install to every flow inside it. New here? Go to
-[Getting started](getting-started.md). The project [README](https://github.com/masonlab-one/shared-kernel#readme)
-has the short pitch and quick reference.
+## Terms
 
 - **Aggregate:** an entity that is the entry point for changes to a cluster of objects, and raises domain events.
 - **Domain event:** a record of something that happened (`OrderPlaced`), raised by an aggregate.
