@@ -4,11 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One pull request a week for every NuGet update, so related bumps (xunit.v3 and its runner) land together.
     groups:
-      analyzers:
-        patterns: [Microsoft.CodeAnalysis.*, SonarAnalyzer.*]
-      tests:
-        patterns: [xunit*, Microsoft.NET.Test.Sdk, AwesomeAssertions]
+      nuget:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
