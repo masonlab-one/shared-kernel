@@ -5,7 +5,7 @@
 [![CI](https://github.com/masonlab-one/shared-kernel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/masonlab-one/shared-kernel/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/MasonLab.SharedKernel?label=NuGet)](https://www.nuget.org/packages/MasonLab.SharedKernel)
 [![NuGet downloads](https://img.shields.io/nuget/dt/MasonLab.SharedKernel?label=downloads)](https://www.nuget.org/packages/MasonLab.SharedKernel)
-[![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%2010.0%20%7C%2011.0-512BD4)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/masonlab-one/shared-kernel#licence)
 
 Base entity types and domain events for .NET domain models, shared by every MasonLab package that has entities, so an
