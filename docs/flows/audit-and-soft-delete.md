@@ -1,6 +1,6 @@
 # Audit and soft delete
 
-_Step 4 of 6 in the [reading order](../README.md#reading-order)._
+_Step 3 of 6 in the [reading order](../README.md#reading-order)._
 
 The package defines the fields; your persistence layer fills them on save. This page shows the expected behaviour and
 an example EF Core interceptor.

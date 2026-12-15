@@ -16,11 +16,11 @@ step to its flow page; every page ends with links to the previous and next page 
 | Step | Page | What it covers |
 | --- | --- | --- |
 | 1 | [Getting started](getting-started.md) | Start here: install to first end-to-end use, one step at a time, with links to each flow. |
-| 2 | [Architecture](architecture.md) | The interfaces and base classes, and how they combine. |
-| 3 | [Create an entity](flows/create-entity.md) | Ids, `WithId`, and what is set before the first save. |
-| 4 | [Audit and soft delete](flows/audit-and-soft-delete.md) | How a save fills the audit fields and turns deletes into soft deletes. |
-| 5 | [Raise and dispatch domain events](flows/domain-events.md) | From `RaiseDomainEvent` to handlers, inline or after commit. |
-| 6 | [Release a version](flows/release.md) | How a tag on `main` becomes a package on nuget.org. |
+| 2 | [Create an entity](flows/create-entity.md) | Ids, `WithId`, and what is set before the first save. |
+| 3 | [Audit and soft delete](flows/audit-and-soft-delete.md) | How a save fills the audit fields and turns deletes into soft deletes. |
+| 4 | [Raise and dispatch domain events](flows/domain-events.md) | From `RaiseDomainEvent` to handlers, inline or after commit. |
+| 5 | [API reference](reference.md) | Every public type, setting and option in one place, and the behaviour you can rely on. |
+| 6 | [Troubleshooting and FAQ](troubleshooting.md) | Fixes for the errors people hit first, and answers to common questions. |
 
 ## Terms
 

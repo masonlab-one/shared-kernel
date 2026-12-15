@@ -23,3 +23,7 @@ dotnet test
 ```
 
 The build treats warnings as errors, and `dotnet format --verify-no-changes` must be clean.
+
+## Releasing (maintainers)
+
+The full release flow, with the checks each step runs, is in [RELEASING.md](https://github.com/masonlab-one/shared-kernel/blob/main/RELEASING.md).

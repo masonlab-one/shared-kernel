@@ -1,6 +1,6 @@
 # Raise and dispatch domain events
 
-_Step 5 of 6 in the [reading order](../README.md#reading-order)._
+_Step 4 of 6 in the [reading order](../README.md#reading-order)._
 
 Aggregates collect events while domain code runs. Your persistence layer dispatches them around the save: inline
 events before the commit, the rest after it.
@@ -57,4 +57,4 @@ sequenceDiagram
 <!-- nav -->
 - Previous: [Audit and soft delete](audit-and-soft-delete.md)
 - [Documentation home](../README.md)
-- Next: [Release a version](release.md)
+- Next: [API reference](../reference.md)
