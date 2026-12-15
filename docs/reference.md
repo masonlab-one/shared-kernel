@@ -1,9 +1,10 @@
-# Architecture
+# API reference
 
-_Step 2 of 6 in the [reading order](README.md#reading-order)._
+_Step 5 of 6 in the [reading order](README.md#reading-order)._
 
-The package is small: interfaces in `Entities.Interfaces`, abstract base classes in `Entities.Models`, the `WithId`
-extension in `Entities.Extensions`, and event types in `Events`. It depends on nothing outside the .NET base library
+Every public type in the package. Interfaces are in `MasonLab.SharedKernel.Entities.Interfaces`, abstract base classes in
+`MasonLab.SharedKernel.Entities.Models`, the `WithId` extension in `MasonLab.SharedKernel.Entities.Extensions`, and
+event types in `MasonLab.SharedKernel.Events`. It depends on nothing outside the .NET base library
 (`[NotMapped]` comes from `System.ComponentModel.DataAnnotations.Schema`, part of the base library).
 
 ## Interfaces
@@ -63,7 +64,7 @@ classDiagram
 | `IdAggregateEntity` | `IdEntity`, `IHasDomainEvents` | A lean aggregate root with only an id. |
 | `HasDomainEventsBase` | `IHasDomainEvents` | Event collection for a class that cannot inherit the aggregates. |
 
-## Design rules
+## Behaviour you can rely on
 
 - **Interfaces drive infrastructure.** Interceptors and queries look for `IAuditableEntity`, `IBaseEntity` and
   `IHasDomainEvents`, never for a base class. An app's own entities and a package's entities are treated the same.
@@ -74,6 +75,6 @@ classDiagram
 ---
 
 <!-- nav -->
-- Previous: [Getting started](getting-started.md)
+- Previous: [Raise and dispatch domain events](flows/domain-events.md)
 - [Documentation home](README.md)
-- Next: [Create an entity](flows/create-entity.md)
+- Next: [Troubleshooting and FAQ](troubleshooting.md)

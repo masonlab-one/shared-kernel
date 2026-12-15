@@ -1,6 +1,4 @@
-# Release a version
-
-_Step 6 of 6 in the [reading order](../README.md#reading-order)._
+# Releasing
 
 How a change reaches nuget.org. No API key is stored anywhere; publishing uses nuget.org trusted publishing.
 
@@ -43,9 +41,3 @@ sequenceDiagram
 - The release job refuses tags that are not on `main`.
 - The `nuget` environment needs a maintainer's approval before anything is published.
 - A version on nuget.org cannot be deleted, only unlisted. Use a new version to fix a bad release.
-
----
-
-<!-- nav -->
-- Previous: [Raise and dispatch domain events](domain-events.md)
-- [Documentation home](../README.md)

@@ -1,6 +1,6 @@
 # Create an entity
 
-_Step 3 of 6 in the [reading order](../README.md#reading-order)._
+_Step 2 of 6 in the [reading order](../README.md#reading-order)._
 
 What an entity holds from `new` until its first save.
 
@@ -50,6 +50,6 @@ sequenceDiagram
 ---
 
 <!-- nav -->
-- Previous: [Architecture](../architecture.md)
+- Previous: [Getting started](../getting-started.md)
 - [Documentation home](../README.md)
 - Next: [Audit and soft delete](audit-and-soft-delete.md)

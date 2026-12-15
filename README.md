@@ -7,6 +7,7 @@
 [![NuGet downloads](https://img.shields.io/nuget/dt/MasonLab.SharedKernel?label=downloads)](https://www.nuget.org/packages/MasonLab.SharedKernel)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/masonlab-one/shared-kernel#licence)
+[![Docs](https://img.shields.io/badge/docs-docs.masonlab.one-2563EB)](https://docs.masonlab.one/packages/shared-kernel/)
 
 Base entity types and domain events for .NET domain models, shared by every MasonLab package that has entities, so an
 app's own entities and a package's entities look the same to its interceptors, queries and event dispatch.

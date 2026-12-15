@@ -5,6 +5,12 @@ _Step 1 of 6 in the [reading order](README.md#reading-order)._
 Start here. This page takes one aggregate from install to saved, audited and with its events dispatched, and links each
 step to the page that explains it in depth. Read it top to bottom once; then use the flow pages as reference.
 
+## Requirements
+
+- .NET 10 or .NET 11. No other packages.
+- Your own save code (for example an EF Core interceptor) to fill the audit fields and dispatch events. The pages
+  below show an example.
+
 ## The journey
 
 ```mermaid
@@ -33,7 +39,7 @@ public sealed class Order : AggregateEntity
 }
 ```
 
-Which base class to pick: [Architecture](architecture.md).
+Which base class to pick: [API reference](reference.md).
 
 ## 3. Create one
 
@@ -61,10 +67,8 @@ and an example: [Raise and dispatch domain events](flows/domain-events.md).
 
 ## Where to go next
 
-- Shipping a change to the package itself: [Release a version](flows/release.md).
-
 ---
 
 <!-- nav -->
 - [Documentation home](README.md)
-- Next: [Architecture](architecture.md)
+- Next: [Create an entity](flows/create-entity.md)
