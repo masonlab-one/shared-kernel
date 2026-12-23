@@ -9,6 +9,8 @@ Thanks for helping. Open an issue before a large change, so we can agree on it f
 4. **Public API.** The public surface is tracked in `src/MasonLab.SharedKernel/PublicAPI.Shipped.txt` and
    `PublicAPI.Unshipped.txt`; the build fails if they disagree.
 5. **Changelog.** Add a line under `[Unreleased]` in `CHANGELOG.md`.
+6. **Link the issue.** Write `For #16` on its own line in the pull request, not `Fixes #16`: an issue closes when the
+   release with its fix is published, not at merge.
 
 ## Reporting security issues
 
