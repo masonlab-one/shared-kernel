@@ -7,9 +7,9 @@ step to the page that explains it in depth. Read it top to bottom once; then use
 
 ## Requirements
 
-- .NET 10 or .NET 11. No other packages.
-- Your own save code (for example an EF Core interceptor) to fill the audit fields and dispatch events. The pages
-  below show an example.
+- .NET 10 or .NET 11. The core package needs no other packages.
+- For EF Core apps, `MasonLab.SharedKernel.EntityFrameworkCore` fills the audit times and dispatches events on save.
+  Other persistence code does the same with the types itself.
 
 ## The journey
 
@@ -26,6 +26,7 @@ flowchart LR
 
 ```bash
 dotnet add package MasonLab.SharedKernel
+dotnet add package MasonLab.SharedKernel.EntityFrameworkCore   # EF Core apps
 ```
 
 ## 2. Define your entities from the base classes
@@ -55,15 +56,27 @@ Details: [Create an entity](flows/create-entity.md).
 order.Place();   // OrderPlaced is collected on the aggregate, not yet published
 ```
 
-## 5. Save: your interceptor fills audit fields and soft-deletes
+## 5. Save: the interceptors stamp audit times and guard append-only rows
 
-The package ships the fields, not the persistence code. Add a save interceptor once per app. A complete EF Core
-example: [Audit and soft delete](flows/audit-and-soft-delete.md).
+Register them once per app:
+
+```csharp
+builder.Services
+    .AddAuditableSaveChangesInterceptor()
+    .AddDomainEventDispatch<MyDispatcher>()
+    .AddDbContext<ShopDb>((provider, options) => options
+        .UseNpgsql(connectionString)
+        .AddAuditableInterceptor(provider)
+        .AddDomainEventInterceptor(provider));
+```
+
+A complete example: [Audit and soft delete](flows/audit-and-soft-delete.md).
 
 ## 6. Dispatch events around the save
 
-Inline events (`IInlineDomainEvent`) run before the commit; the rest after it, then the aggregate is cleared. Details
-and an example: [Raise and dispatch domain events](flows/domain-events.md).
+After the rows are written, the interceptor hands the events to your `IDomainEventDispatcher`, which handles inline
+events (`IInlineDomainEvent`) at once and queues the rest. Details and an example:
+[Raise and dispatch domain events](flows/domain-events.md).
 
 ## Where to go next
 

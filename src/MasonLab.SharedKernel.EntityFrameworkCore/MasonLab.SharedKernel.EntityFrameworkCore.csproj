@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <PackageId>MasonLab.SharedKernel.EntityFrameworkCore</PackageId>
+    <Description>EF Core save interceptors for MasonLab.SharedKernel entities: audit timestamps and soft-delete times from TimeProvider, a guard that refuses changes to append-only rows, and domain events collected on save and handed to your own dispatcher after the commit. No messaging framework required.</Description>
+    <PackageTags>efcore;entity-framework-core;interceptors;audit;soft-delete;append-only;domain-events;ddd;shared-kernel</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MasonLab.SharedKernel/MasonLab.SharedKernel.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" VersionOverride="$(EfCore10Version)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" VersionOverride="$(EfCore11Version)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MasonLab.SharedKernel.EntityFrameworkCore.Tests" />
+  </ItemGroup>
+</Project>

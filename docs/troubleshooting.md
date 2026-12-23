@@ -12,9 +12,10 @@ Most entities use `Entity` (id, soft delete, default flag, audit fields). An ent
 
 ## `CreatedBy` is empty and `CreatedAt` is `0001-01-01`
 
-The package only declares the fields; your save code fills them. Add a save interceptor (or override `SaveChanges`)
-that sets them for every `IAuditableEntity`. A complete EF Core example is in
-[Audit and soft delete](flows/audit-and-soft-delete.md#example-ef-core-interceptor-not-part-of-the-package).
+The core package only declares the fields. With EF Core, attach the interceptor
+(`options.AddAuditableInterceptor(provider)` after `services.AddAuditableSaveChangesInterceptor()`): it fills `CreatedAt`,
+`UpdatedAt` and `DeletedAt`. `CreatedBy` and the other user fields are set by your code. See
+[Audit and soft delete](flows/audit-and-soft-delete.md#example).
 
 ## Deleted rows still show up in queries
 
@@ -28,8 +29,20 @@ ignore the property in your mapping: `builder.Ignore(e => e.DomainEvents)`.
 
 ## Events are published twice
 
-Call `ClearDomainEvents()` after dispatching, so a second save does not publish them again. See
+The EF Core interceptor clears the aggregates before the save, so this happens only with your own dispatch code: call
+`ClearDomainEvents()` once you have copied the events. See
 [Raise and dispatch domain events](flows/domain-events.md#rules).
+
+## My dispatcher is never called
+
+The interceptor dispatches on `SaveChangesAsync` only; a synchronous `SaveChanges` leaves the events on the
+aggregates. Check that the context options call `AddDomainEventInterceptor(provider)` and that
+`AddDomainEventDispatch<TDispatcher>()` registered your dispatcher.
+
+## `InvalidOperationException`: "is append-only: refused 1 change(s)"
+
+A save tried to update or delete an `IAppendOnly` row (a ledger line, an audit record). Insert a correcting row
+instead. To purge old rows on purpose, use `ExecuteDelete`, which bypasses the guard.
 
 ## Can I choose the id myself?
 
@@ -38,8 +51,9 @@ sort by creation time and keep indexes compact. See [Create an entity](flows/cre
 
 ## Does the package depend on EF Core?
 
-No. It depends only on the .NET base library, so domain projects stay free of infrastructure. The EF Core code in these
-pages is an example of what your infrastructure does with the types.
+No. `MasonLab.SharedKernel` depends only on the .NET base library, so domain projects stay free of infrastructure.
+The EF Core interceptors are in the separate `MasonLab.SharedKernel.EntityFrameworkCore`, which your persistence project
+references.
 
 ---
 

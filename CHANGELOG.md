@@ -7,6 +7,23 @@ in `PublicAPI.*.txt`) needs a new major version.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- New package `MasonLab.SharedKernel.EntityFrameworkCore` (EF Core 10 on net10.0, EF Core 11 on net11.0):
+  - `AuditableSaveChangesInterceptor`: stamps `CreatedAt` when unset, `UpdatedAt` on change, and `DeletedAt` when
+    `IsDeleted` turns true, from one reading of `TimeProvider`.
+  - `AppendOnlyInterceptor`: refuses a save that updates or deletes an `IAppendOnly` entity, logs each refused row and
+    throws `InvalidOperationException`. `ExecuteUpdate`/`ExecuteDelete` still work, for deliberate purges.
+  - `DomainEventDispatchInterceptor` and `IDomainEventDispatcher`: takes the events off the aggregates before the save
+    and hands them to your dispatcher after it; a failed save dispatches nothing. `SaveChangesAsync` only.
+  - `AddAuditableSaveChangesInterceptor`, `AddDomainEventDispatch<TDispatcher>` and the `DbContextOptionsBuilder` extensions
+    `AddAuditableInterceptor`, `AddAppendOnlyInterceptor`, `AddDomainEventInterceptor`.
+
+### Changed
+- `IInlineDomainEvent` documentation: an inline event is handled at once, before the save that raised it returns,
+  rather than queued for later delivery. Nothing in the type changed.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
