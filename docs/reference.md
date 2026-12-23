@@ -64,11 +64,32 @@ classDiagram
 | `IdAggregateEntity` | `IdEntity`, `IHasDomainEvents` | A lean aggregate root with only an id. |
 | `HasDomainEventsBase` | `IHasDomainEvents` | Event collection for a class that cannot inherit the aggregates. |
 
+## EF Core package
+
+`MasonLab.SharedKernel.EntityFrameworkCore`, namespace `MasonLab.SharedKernel.EntityFrameworkCore`. EF Core 10 on
+net10.0, EF Core 11 on net11.0.
+
+| Type or method | What it does |
+| --- | --- |
+| `AuditableSaveChangesInterceptor(TimeProvider)` | On save: `CreatedAt` when unset (Added), `UpdatedAt` (Modified), `DeletedAt` when `IsDeleted` turns true. Sync and async saves. |
+| `AppendOnlyInterceptor.Instance` | On save: throws `InvalidOperationException` when an `IAppendOnly` entry is Modified or Deleted, after logging each one at Error (event id 1). |
+| `DomainEventDispatchInterceptor(IServiceScopeFactory)` | On `SaveChangesAsync`: clears the events off every `IHasDomainEvents` entry, then after the save calls `IDomainEventDispatcher.DispatchAsync` from a new scope. Dropped when the save fails or is cancelled. |
+| `IDomainEventDispatcher` | Yours to implement: `Task DispatchAsync(IReadOnlyList<IDomainEvent>, CancellationToken)`. Events arrive in the order raised, never an empty list. |
+| `services.AddAuditableSaveChangesInterceptor()` | Registers the audit interceptor as a singleton, and `TimeProvider.System` when no `TimeProvider` is registered. |
+| `services.AddDomainEventDispatch<TDispatcher>()` | Registers the dispatch interceptor (singleton) and your dispatcher (scoped). |
+| `options.AddAuditableInterceptor(provider)` | Attaches the registered audit interceptor and the append-only guard. |
+| `options.AddAuditableInterceptor(timeProvider)` | Same, without dependency injection. |
+| `options.AddAppendOnlyInterceptor()` | Attaches only the append-only guard. |
+| `options.AddDomainEventInterceptor(provider)` | Attaches the registered dispatch interceptor. |
+
+All three interceptors are stateless or keep per-save state keyed by context, so one instance serves every context,
+pooled ones included.
+
 ## Behaviour you can rely on
 
 - **Interfaces drive infrastructure.** Interceptors and queries look for `IAuditableEntity`, `IBaseEntity` and
   `IHasDomainEvents`, never for a base class. An app's own entities and a package's entities are treated the same.
-- **Domain code does not know the user.** `CreatedBy` defaults to an empty string and is filled on save.
+- **Domain code does not know the user.** `CreatedBy` defaults to an empty string; your code sets it before the save.
 - **Ids are time-ordered.** `Guid.CreateVersion7()` sorts by creation time, which keeps database indexes compact.
 - **Events are never stored.** `DomainEvents` carries `[NotMapped]` on the aggregates.
 

@@ -8,6 +8,10 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+    # EF Core is pinned per target framework (10.x for net10.0, 11.x for net11.0): only patch and minor updates.
+    ignore:
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

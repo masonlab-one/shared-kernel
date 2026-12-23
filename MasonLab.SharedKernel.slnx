@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MasonLab.SharedKernel/MasonLab.SharedKernel.csproj" />
+    <Project Path="src/MasonLab.SharedKernel.EntityFrameworkCore/MasonLab.SharedKernel.EntityFrameworkCore.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MasonLab.SharedKernel.Tests/MasonLab.SharedKernel.Tests.csproj" />
+    <Project Path="tests/MasonLab.SharedKernel.EntityFrameworkCore.Tests/MasonLab.SharedKernel.EntityFrameworkCore.Tests.csproj" />
   </Folder>
 </Solution>

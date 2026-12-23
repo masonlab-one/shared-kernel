@@ -18,6 +18,13 @@ No dependencies, no framework, trim- and AOT-safe. Targets .NET 10 and 11.
 dotnet add package MasonLab.SharedKernel
 ```
 
+Using EF Core? `MasonLab.SharedKernel.EntityFrameworkCore` adds the save interceptors that act on these types: audit
+times, an append-only guard and domain-event dispatch to your own dispatcher.
+
+```sh
+dotnet add package MasonLab.SharedKernel.EntityFrameworkCore
+```
+
 ## What's in it
 
 | Type | Gives |
@@ -46,9 +53,32 @@ public sealed class Order : AggregateEntity
 ```
 
 Audit fields have no required creator: domain code (yours or a package's) can create an entity without knowing the
-user, and a save interceptor fills `CreatedBy` and the times for every `IAuditableEntity`. In EF Core, find them with
-`ChangeTracker.Entries<IAuditableEntity>()`; drain events with `ChangeTracker.Entries<IHasDomainEvents>()` after
-saving. `DomainEvents` carries `[NotMapped]`, so an ORM never stores it.
+user, and the save fills the times for every `IAuditableEntity`. `DomainEvents` carries `[NotMapped]`, so an ORM never
+stores it.
+
+## EF Core interceptors
+
+`MasonLab.SharedKernel.EntityFrameworkCore` (EF Core 10 on .NET 10, EF Core 11 on .NET 11) has three save interceptors:
+
+| Interceptor | On save |
+| --- | --- |
+| `AuditableSaveChangesInterceptor` | Stamps `CreatedAt` (when unset), `UpdatedAt`, and `DeletedAt` when `IsDeleted` turns true, from `TimeProvider` |
+| `AppendOnlyInterceptor` | Refuses to update or delete an `IAppendOnly` row, logs it and throws |
+| `DomainEventDispatchInterceptor` | Takes the events off the aggregates and, after the commit, hands them to your `IDomainEventDispatcher` |
+
+```csharp
+using MasonLab.SharedKernel.EntityFrameworkCore;
+
+builder.Services
+    .AddAuditableSaveChangesInterceptor()
+    .AddDomainEventDispatch<MyDispatcher>()          // your IDomainEventDispatcher: mediator, bus or plain handlers
+    .AddDbContext<ShopDb>((provider, options) => options
+        .UseNpgsql(connectionString)
+        .AddAuditableInterceptor(provider)           // audit times and the append-only guard
+        .AddDomainEventInterceptor(provider));
+```
+
+Every flow, with complete examples: [documentation](https://docs.masonlab.one/packages/shared-kernel/).
 
 ## Licence
 
