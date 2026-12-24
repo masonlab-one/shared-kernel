@@ -71,11 +71,13 @@ net10.0, EF Core 11 on net11.0.
 
 | Type or method | What it does |
 | --- | --- |
-| `AuditableSaveChangesInterceptor(TimeProvider)` | On save: `CreatedAt` when unset (Added), `UpdatedAt` (Modified), `DeletedAt` when `IsDeleted` turns true. Sync and async saves. |
+| `AuditableSaveChangesInterceptor(TimeProvider, IAuditActorAccessor?)` | On save: `CreatedAt` when unset (Added), `UpdatedAt` (Modified), `DeletedAt` when `IsDeleted` turns true; with an actor, also `CreatedBy` when empty, `UpdatedBy` and `DeletedBy` unless the save sets them. Sync and async saves. The `(TimeProvider)` overload stamps times only. |
+| `IAuditActorAccessor` | Yours to implement, as a singleton: `string? CurrentActor`, read once per save; null or empty leaves the `*By` members alone. |
 | `AppendOnlyInterceptor.Instance` | On save: throws `InvalidOperationException` when an `IAppendOnly` entry is Modified or Deleted, after logging each one at Error (event id 1). |
 | `DomainEventDispatchInterceptor(IServiceScopeFactory)` | On `SaveChangesAsync`: clears the events off every `IHasDomainEvents` entry, then after the save calls `IDomainEventDispatcher.DispatchAsync` from a new scope. Dropped when the save fails or is cancelled. |
 | `IDomainEventDispatcher` | Yours to implement: `Task DispatchAsync(IReadOnlyList<IDomainEvent>, CancellationToken)`. Events arrive in the order raised, never an empty list. |
-| `services.AddAuditableSaveChangesInterceptor()` | Registers the audit interceptor as a singleton, and `TimeProvider.System` when no `TimeProvider` is registered. |
+| `services.AddAuditableSaveChangesInterceptor()` | Registers the audit interceptor as a singleton, and `TimeProvider.System` when no `TimeProvider` is registered. Uses a registered `IAuditActorAccessor`. |
+| `services.AddAuditableSaveChangesInterceptor<TAccessor>()` | Same, and registers `TAccessor` as the singleton `IAuditActorAccessor`. |
 | `services.AddDomainEventDispatch<TDispatcher>()` | Registers the dispatch interceptor (singleton) and your dispatcher (scoped). |
 | `options.AddAuditableInterceptor(provider)` | Attaches the registered audit interceptor and the append-only guard. |
 | `options.AddAuditableInterceptor(timeProvider)` | Same, without dependency injection. |
@@ -89,7 +91,8 @@ pooled ones included.
 
 - **Interfaces drive infrastructure.** Interceptors and queries look for `IAuditableEntity`, `IBaseEntity` and
   `IHasDomainEvents`, never for a base class. An app's own entities and a package's entities are treated the same.
-- **Domain code does not know the user.** `CreatedBy` defaults to an empty string; your code sets it before the save.
+- **Domain code does not know the user.** `CreatedBy` defaults to an empty string; the interceptor fills it from an
+  `IAuditActorAccessor`, or your code sets it before the save.
 - **Ids are time-ordered.** `Guid.CreateVersion7()` sorts by creation time, which keeps database indexes compact.
 - **Events are never stored.** `DomainEvents` carries `[NotMapped]` on the aggregates.
 

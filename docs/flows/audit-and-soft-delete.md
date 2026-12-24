@@ -3,12 +3,14 @@
 _Step 3 of 6 in the [reading order](../README.md#reading-order)._
 
 The core package defines the fields. `MasonLab.SharedKernel.EntityFrameworkCore` fills the times on save and guards
-append-only rows; who made a change (`CreatedBy`, `UpdatedBy`, `DeletedBy`) is set by your code, which knows the user.
+append-only rows. It also fills who made a change (`CreatedBy`, `UpdatedBy`, `DeletedBy`) when you register an
+`IAuditActorAccessor` that tells it the current user; without one, your code sets them.
 
 ## Example
 
-A complete console app with EF Core (SQLite in memory): the interceptor stamps the audit times, a soft delete stamps
-`DeletedAt`, a query filter hides deleted rows, and a change to an append-only payment is refused. Packages:
+A complete console app with EF Core (SQLite in memory): the interceptor stamps the audit times and the actor, a soft
+delete stamps `DeletedAt` and `DeletedBy`, a query filter hides deleted rows, and a change to an append-only payment is
+refused. Packages:
 `MasonLab.SharedKernel.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite`,
 `Microsoft.Extensions.DependencyInjection`.
 
@@ -24,7 +26,7 @@ using var connection = new SqliteConnection("Data Source=:memory:");
 connection.Open();
 
 var services = new ServiceCollection()
-    .AddAuditableSaveChangesInterceptor()                       // the interceptor, and TimeProvider.System if none is registered
+    .AddAuditableSaveChangesInterceptor<SignedInUser>()          // the interceptor, the actor, and TimeProvider.System
     .AddDbContext<ShopDb>((provider, options) => options
         .UseSqlite(connection)
         .AddAuditableInterceptor(provider));         // audit times + the append-only guard
@@ -34,7 +36,8 @@ using (var scope = app.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ShopDb>();
     db.Database.EnsureCreated();
-    db.Customers.Add(new Customer { Name = "Ayesha", CreatedBy = "admin" });
+    SignedInUser.Name = "admin";
+    db.Customers.Add(new Customer { Name = "Ayesha" });
     db.Payments.Add(new Payment { Amount = 1500m });
     await db.SaveChangesAsync();
 }
@@ -43,15 +46,16 @@ using (var scope = app.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ShopDb>();
     var customer = await db.Customers.SingleAsync();
-    Console.WriteLine($"{customer.Name} created at {customer.CreatedAt:u}");
+    Console.WriteLine($"{customer.Name} created by {customer.CreatedBy} at {customer.CreatedAt:u}");
 
+    SignedInUser.Name = "support";
     customer.Name = "Ayesha Khan";
     await db.SaveChangesAsync();
-    Console.WriteLine($"Updated at {customer.UpdatedAt:u}");
+    Console.WriteLine($"Updated by {customer.UpdatedBy} at {customer.UpdatedAt:u}");
 
     customer.IsDeleted = true;                       // a soft delete: the row stays
     await db.SaveChangesAsync();
-    Console.WriteLine($"Deleted at {customer.DeletedAt:u}");
+    Console.WriteLine($"Deleted by {customer.DeletedBy} at {customer.DeletedAt:u}");
     Console.WriteLine($"Visible: {await db.Customers.CountAsync()}, stored: {await db.Customers.IgnoreQueryFilters().CountAsync()}");
 
     (await db.Payments.SingleAsync()).Amount = 1;
@@ -63,6 +67,17 @@ using (var scope = app.CreateScope())
     {
         Console.WriteLine(ex.Message);
     }
+}
+
+// The interceptor is a singleton, so the accessor reads ambient state. A web app reads the signed-in user from
+// IHttpContextAccessor instead; a background job sets a system name.
+public sealed class SignedInUser : IAuditActorAccessor
+{
+    private static readonly AsyncLocal<string?> Current = new();
+
+    public static string? Name { get => Current.Value; set => Current.Value = value; }
+
+    public string? CurrentActor => Name;
 }
 
 public sealed class Customer : Entity
@@ -88,11 +103,11 @@ public sealed class ShopDb(DbContextOptions<ShopDb> options) : DbContext(options
 ```
 
 ```text
-Ayesha created at 2026-12-23 14:34:04Z
-Updated at 2026-12-23 14:34:04Z
-Deleted at 2026-12-23 14:34:04Z
+Ayesha created by admin at 2026-12-24 23:19:00Z
+Updated by support at 2026-12-24 23:19:00Z
+Deleted by support at 2026-12-24 23:19:00Z
 Visible: 0, stored: 1
-Payment is append-only: refused 1 change(s). First: 01a2a352-d3d7-71b5-84cb-76632f5fa7e1 Modified (Amount).
+Payment is append-only: refused 1 change(s). First: 01a2aa59-c814-7e2a-bcf1-8bc7233b4336 Modified (Amount).
 ```
 
 Without dependency injection (a design-time factory, a migration tool, a test), pass the clock instead:
@@ -112,21 +127,44 @@ flowchart TD
     G -->|yes| X(["log each row, throw InvalidOperationException:<br/>nothing is saved"])
     G -->|no| L{"For each IAuditableEntity entry"}
     L --> ST{"State"}
-    ST -->|"Added, CreatedAt unset"| C["CreatedAt = now"]
-    ST -->|Modified| U["UpdatedAt = now"]
+    ST -->|Added| C["CreatedAt = now, if unset<br/>CreatedBy = actor, if empty"]
+    ST -->|Modified| U["UpdatedAt = now<br/>UpdatedBy = actor, unless set in this save"]
     U --> D{"IsDeleted just turned true?"}
-    D -->|yes| SD["DeletedAt = now"]
+    D -->|yes| SD["DeletedAt = now<br/>DeletedBy = actor, unless set in this save"]
     D -->|no| N([saved])
     ST -->|"other"| N
     C --> N
     SD --> N
 ```
 
-`now` is read once per save from the registered `TimeProvider`, so every row in one save gets the same time.
+`now` is read once per save from the registered `TimeProvider`, so every row in one save gets the same time. `actor`
+is read once per save from the registered `IAuditActorAccessor`; with no accessor, or when it returns null or empty, the
+`*By` members are left as your code set them.
+
+## Who made the change
+
+The interceptor is a singleton (pooled contexts hold it), so the accessor is a singleton too and reads ambient state.
+In ASP.NET Core, read the signed-in user:
+
+```csharp
+public sealed class SignedInUser(IHttpContextAccessor http) : IAuditActorAccessor
+{
+    public string? CurrentActor => http.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+}
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddAuditableSaveChangesInterceptor<SignedInUser>();
+```
+
+A background job has no request: return a system name such as `"system"` there, for example from an `AsyncLocal` the
+job sets, as in the example above. Without a service provider (a design-time factory, a test), pass the accessor
+yourself:
+`options.AddInterceptors(new AuditableSaveChangesInterceptor(TimeProvider.System, accessor))`.
 
 ## What the interceptors do not do
 
-- **Who.** `CreatedBy`, `UpdatedBy` and `DeletedBy` are yours to set: the interceptor cannot know the user.
+- **Know the user by itself.** `CreatedBy`, `UpdatedBy` and `DeletedBy` are filled only through an
+  `IAuditActorAccessor` you register.
 - **Turn `Remove` into a soft delete.** `Remove` deletes the row. Soft delete by setting `IsDeleted = true`.
 - **See set-based writes.** `ExecuteUpdate`, `ExecuteDelete` and raw SQL bypass the change tracker, so nothing is
   stamped or refused. That is how a deliberate purge of old append-only rows works.

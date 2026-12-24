@@ -14,7 +14,8 @@ Most entities use `Entity` (id, soft delete, default flag, audit fields). An ent
 
 The core package only declares the fields. With EF Core, attach the interceptor
 (`options.AddAuditableInterceptor(provider)` after `services.AddAuditableSaveChangesInterceptor()`): it fills `CreatedAt`,
-`UpdatedAt` and `DeletedAt`. `CreatedBy` and the other user fields are set by your code. See
+`UpdatedAt` and `DeletedAt`. For `CreatedBy` and the other user fields, register an accessor that names the current user
+(`services.AddAuditableSaveChangesInterceptor<SignedInUser>()`), or set them in your code. See
 [Audit and soft delete](flows/audit-and-soft-delete.md#example).
 
 ## Deleted rows still show up in queries
