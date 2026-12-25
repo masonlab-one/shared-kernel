@@ -7,6 +7,14 @@ in `PublicAPI.*.txt`) needs a new major version.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- `IAuditActorAccessor`: register one (`AddAuditableSaveChangesInterceptor<TAccessor>()`, or pass it to the new
+  `AuditableSaveChangesInterceptor(TimeProvider, IAuditActorAccessor?)` constructor) and the audit interceptor fills
+  `CreatedBy` when empty, `UpdatedBy` on change and `DeletedBy` on a soft delete, keeping values the save sets on
+  purpose. Without one, nothing changes.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

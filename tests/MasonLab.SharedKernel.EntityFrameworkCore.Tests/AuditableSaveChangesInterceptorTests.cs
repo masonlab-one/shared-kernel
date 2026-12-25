@@ -134,5 +134,71 @@ public sealed class AuditableSaveChangesInterceptorTests : IDisposable
         provider.GetRequiredService<AuditableSaveChangesInterceptor>().Should().NotBeNull();
     }
 
+    [Fact]
+    public async Task Fills_CreatedBy_UpdatedBy_and_DeletedBy_from_the_actor()
+    {
+        var actor = new Actor { Name = "user-1" };
+        await using var context = _database.Create(options => options.AddInterceptors(new AuditableSaveChangesInterceptor(_clock, actor)));
+        var order = new Order { Number = "A-1" };
+        context.Orders.Add(order);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        actor.Name = "user-2";
+        order.Number = "A-2";
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        actor.Name = "user-3";
+        order.IsDeleted = true;
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        order.CreatedBy.Should().Be("user-1");
+        order.UpdatedBy.Should().Be("user-3");
+        order.DeletedBy.Should().Be("user-3");
+    }
+
+    [Fact]
+    public async Task Keeps_actors_set_on_purpose_and_leaves_them_alone_without_an_actor()
+    {
+        var actor = new Actor { Name = "user-1" };
+        await using var context = _database.Create(options => options.AddInterceptors(new AuditableSaveChangesInterceptor(_clock, actor)));
+        var order = new Order { Number = "A-1", CreatedBy = "importer" };
+        context.Orders.Add(order);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        order.IsDeleted = true;
+        order.UpdatedBy = "support";
+        order.DeletedBy = "support";
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        actor.Name = null;
+        order.Number = "A-2";
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        order.CreatedBy.Should().Be("importer");
+        order.UpdatedBy.Should().Be("support");
+        order.DeletedBy.Should().Be("support");
+    }
+
+    [Fact]
+    public async Task Registering_an_accessor_fills_the_actor_through_the_service_provider()
+    {
+        var services = new ServiceCollection()
+            .AddSingleton<TimeProvider>(_clock)
+            .AddAuditableSaveChangesInterceptor<SystemActor>()
+            .AddDbContext<ShopContext>((provider, options) => options
+                .UseSqlite(_database.Connection)
+                .AddAuditableInterceptor(provider));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ShopContext>();
+        await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var order = new Order { Number = "A-1" };
+
+        context.Orders.Add(order);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        order.CreatedBy.Should().Be("system");
+    }
+
     public void Dispose() => _database.Dispose();
 }
